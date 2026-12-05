@@ -1,0 +1,97 @@
+{
+  "resultsPerPage": 5,
+  "startIndex": 0,
+  "totalResults": 5,
+  "format": "NVD_CVE",
+  "version": "2.0",
+  "vulnerabilities": [
+    {
+      "cve": {
+        "id": "CVE-2021-23017",
+        "sourceIdentifier": "f5sirt@f5.com",
+        "vulnStatus": "Modified",
+        "descriptions": [
+          {"lang": "en", "value": "A security issue in nginx resolver was identified, which might allow an attacker who is able to forge UDP packets from the DNS server to cause 1-byte memory overwrite, resulting in worker process crash or potential other impact."},
+          {"lang": "es", "value": "Se identificó un problema de seguridad en el resolver de nginx."}
+        ],
+        "metrics": {
+          "cvssMetricV31": [
+            {"source": "nvd@nist.gov", "type": "Primary", "cvssData": {"version": "3.1", "baseScore": 7.7, "baseSeverity": "HIGH"}, "exploitabilityScore": 3.1}
+          ],
+          "cvssMetricV2": [
+            {"source": "nvd@nist.gov", "type": "Primary", "cvssData": {"version": "2.0", "baseScore": 6.8}, "baseSeverity": "MEDIUM"}
+          ]
+        },
+        "configurations": [
+          {
+            "nodes": [
+              {
+                "operator": "OR",
+                "negate": false,
+                "cpeMatch": [
+                  {"vulnerable": true, "criteria": "cpe:2.3:a:f5:nginx:*:*:*:*:open_source:*:*:*", "versionStartIncluding": "0.6.18", "versionEndExcluding": "1.20.1", "matchCriteriaId": "7AB1A1F4-0000-0000-0000-000000000001"},
+                  {"vulnerable": true, "criteria": "cpe:2.3:a:f5:nginx_open_source:*:*:*:*:*:*:*:*", "versionEndExcluding": "1.20.1", "matchCriteriaId": "7AB1A1F4-0000-0000-0000-000000000002"}
+                ]
+              }
+            ]
+          }
+        ],
+        "references": [{"url": "http://mailman.nginx.org/pipermail/nginx-announce/2021/000300.html", "source": "f5sirt@f5.com"}]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2023-38408",
+        "vulnStatus": "Modified",
+        "descriptions": [{"lang": "en", "value": "The PKCS#11 feature in ssh-agent in OpenSSH before 9.3p2 has an insufficiently trustworthy search path."}],
+        "metrics": {
+          "cvssMetricV31": [
+            {"source": "cve@mitre.org", "type": "Secondary", "cvssData": {"version": "3.1", "baseScore": 9.0, "baseSeverity": "CRITICAL"}},
+            {"source": "nvd@nist.gov", "type": "Primary", "cvssData": {"version": "3.1", "baseScore": 9.8, "baseSeverity": "CRITICAL"}}
+          ]
+        },
+        "configurations": [
+          {
+            "operator": "AND",
+            "nodes": [
+              {"operator": "OR", "negate": false, "cpeMatch": [{"vulnerable": true, "criteria": "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*", "versionEndExcluding": "9.3", "matchCriteriaId": "A1"}]},
+              {"operator": "OR", "negate": false, "cpeMatch": [{"vulnerable": false, "criteria": "cpe:2.3:o:linux:linux_kernel:-:*:*:*:*:*:*:*", "matchCriteriaId": "A2"}]}
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-1999-0001",
+        "vulnStatus": "Modified",
+        "descriptions": [{"lang": "en", "value": "ip_input.c in BSD-derived TCP/IP implementations allows remote attackers to cause a denial of service."}],
+        "metrics": {
+          "cvssMetricV2": [{"source": "nvd@nist.gov", "type": "Primary", "cvssData": {"version": "2.0", "baseScore": 5.0}, "baseSeverity": "MEDIUM"}]
+        },
+        "configurations": [
+          {"nodes": [{"operator": "OR", "negate": false, "cpeMatch": [{"vulnerable": true, "criteria": "cpe:2.3:o:freebsd:freebsd:2.2.8:*:*:*:*:*:*:*", "matchCriteriaId": "B1"}]}]}
+        ]
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2024-99999",
+        "vulnStatus": "Awaiting Analysis",
+        "descriptions": [{"lang": "en", "value": "A CVE without any CPE configuration yet."}],
+        "metrics": {}
+      }
+    },
+    {
+      "cve": {
+        "id": "CVE-2020-11111",
+        "vulnStatus": "Rejected",
+        "descriptions": [{"lang": "en", "value": "Rejected reason: This candidate was withdrawn."}],
+        "metrics": {},
+        "configurations": [
+          {"nodes": [{"operator": "OR", "negate": false, "cpeMatch": [{"vulnerable": true, "criteria": "cpe:2.3:a:acme:widget:1.0:*:*:*:*:*:*:*", "matchCriteriaId": "C1"}]}]}
+        ]
+      }
+    }
+  ]
+}
