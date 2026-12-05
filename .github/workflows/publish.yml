@@ -13,6 +13,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main' # seule main publie
     runs-on: ubuntu-latest
     timeout-minutes: 240
     permissions:
@@ -61,11 +62,15 @@ jobs:
       - name: Publier la release du jour (marquée latest)
         run: |
           tag="db-$(date -u +%F)"
-          # Relance le même jour : on remplace la release existante.
-          gh release delete "$tag" --cleanup-tag --yes 2>/dev/null || true
-          gh release create "$tag" cve.db.xz cve.db.xz.sha256 --latest \
-            --target "$GITHUB_SHA" --title "Base CVE $tag" \
-            --notes "Base CVE construite depuis l'API NVD le $(date -u +%FT%TZ). This product uses the NVD API but is not endorsed or certified by the NVD."
+          if gh release view "$tag" > /dev/null 2>&1; then
+            # Relance le même jour : on remplace les fichiers sans supprimer la release.
+            gh release upload "$tag" cve.db.xz cve.db.xz.sha256 --clobber
+            gh release edit "$tag" --latest
+          else
+            gh release create "$tag" cve.db.xz cve.db.xz.sha256 --latest \
+              --target "$GITHUB_SHA" --title "Base CVE $tag" \
+              --notes "Base CVE construite depuis l'API NVD. This product uses the NVD API but is not endorsed or certified by the NVD."
+          fi
       - name: Supprimer les releases de plus de 7 jours
         run: |
           cutoff="db-$(date -u -d '7 days ago' +%F)"
