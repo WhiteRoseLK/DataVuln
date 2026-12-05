@@ -1,0 +1,80 @@
+name: Publier la base CVE
+
+on:
+  schedule:
+    - cron: "17 3 * * *" # chaque nuit, 03:17 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' # seule main publie
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Construire cve.db depuis l'API NVD
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }} # optionnel
+        run: python build_cvedb.py -o cve.db
+      - name: Compresser et calculer le sha256
+        run: |
+          xz -9 -T0 cve.db
+          sha256sum cve.db.xz > cve.db.xz.sha256
+          ls -l cve.db.xz && cat cve.db.xz.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cve-db
+          path: |
+            cve.db.xz
+            cve.db.xz.sha256
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: cve-db
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: cve.db.xz
+      - name: Publier la release du jour (marquée latest)
+        run: |
+          tag="db-$(date -u +%F)"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            # Relance le même jour : on remplace les fichiers sans supprimer la release.
+            gh release upload "$tag" cve.db.xz cve.db.xz.sha256 --clobber
+            gh release edit "$tag" --latest
+          else
+            gh release create "$tag" cve.db.xz cve.db.xz.sha256 --latest \
+              --target "$GITHUB_SHA" --title "Base CVE $tag" \
+              --notes "Base CVE construite depuis l'API NVD. This product uses the NVD API but is not endorsed or certified by the NVD."
+          fi
+      - name: Supprimer les releases de plus de 7 jours
+        run: |
+          cutoff="db-$(date -u -d '7 days ago' +%F)"
+          gh release list --limit 200 --json tagName --jq '.[].tagName | select(startswith("db-"))' |
+          while read -r tag; do
+            if [[ "$tag" < "$cutoff" ]]; then gh release delete "$tag" --cleanup-tag --yes; fi
+          done

@@ -1,0 +1,6 @@
+__pycache__/
+.pytest_cache/
+*.db
+*.db.tmp
+*.db.xz
+*.db.xz.sha256
