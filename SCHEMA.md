@@ -1,13 +1,13 @@
 # Schéma de `cve.db`
 
-Base SQLite construite par `build_cvedb.py`. La v1 ne contient que des données NVD.
+Base SQLite construite par `build_cvedb.py`. Elle ne contient pour l'instant que des données NVD.
 
 ## `meta(key TEXT PRIMARY KEY, value TEXT)`
 
 | clé | valeur |
 |---|---|
 | `built_at` | date de construction, ISO 8601 UTC (ex. `2026-12-05T03:40:12Z`) |
-| `sources` | sources incluses, séparées par des virgules (v1 : `nvd`) |
+| `sources` | sources incluses, séparées par des virgules (actuellement `nvd`) |
 | `cve_count` | nombre de lignes de la table `cve` |
 
 ## `cve`
@@ -19,8 +19,8 @@ Base SQLite construite par `build_cvedb.py`. La v1 ne contient que des données 
 | `severity` | TEXT | sévérité correspondante (`LOW`, `MEDIUM`, `HIGH`, `CRITICAL`) ; vide si absente |
 | `descr` | TEXT | description anglaise tronquée à 160 caractères |
 | `configs` | BLOB | configurations CPE en JSON compact compressé zlib (voir ci-dessous) |
-| `kev` | INTEGER | 0/1 : présente dans le catalogue CISA KEV ; NULL en v1 |
-| `epss` | REAL | score EPSS ; NULL en v1 |
+| `kev` | INTEGER | 0/1 : présente dans le catalogue CISA KEV ; NULL pour l'instant |
+| `epss` | REAL | score EPSS ; NULL pour l'instant |
 
 Seules les CVE qui ont des configurations CPE sont présentes ; les CVE au statut `Rejected` sont ignorées.
 
@@ -36,11 +36,11 @@ Seules les CVE qui ont des configurations CPE sont présentes ; les CVE au statu
 
 ## `cpe(product TEXT, cve_id TEXT, source TEXT NOT NULL)`
 
-Un produit affecté par CVE : `product` = `vendor:product` (champs 3 et 4 du CPE 2.3, ex. `f5:nginx_open_source`), `source` = source qui le déclare (v1 : `nvd`). Index `cpe_product` sur `product`.
+Un produit affecté par CVE : `product` = `vendor:product` (champs 3 et 4 du CPE 2.3, ex. `f5:nginx_open_source`), `source` = source qui le déclare (actuellement `nvd`). Index `cpe_product` sur `product`.
 
 ## `exploits(cve_id TEXT, source TEXT, ref TEXT)`
 
-Exploits publics connus pour une CVE. Vide en v1. Index `exploits_cve_id` sur `cve_id`.
+Exploits publics connus pour une CVE. Vide pour l'instant. Index `exploits_cve_id` sur `cve_id`.
 
 ## Sources ultérieures
 

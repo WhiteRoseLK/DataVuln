@@ -71,12 +71,14 @@ def iter_pages(api_key=None, max_pages=None, sleep=time.sleep):
         data = get_json(url, api_key, sleep)
         if total is None:
             total = data["totalResults"]
+            if not total:
+                raise RuntimeError("l'API NVD annonce 0 CVE")
         vulns = data.get("vulnerabilities") or []
+        if not vulns:
+            raise RuntimeError(f"page vide à startIndex={start} sur {total} : base incomplète")
         page += 1
         print(f"page {page} : {start + len(vulns)}/{total}", file=sys.stderr)
         yield vulns
-        if not vulns:
-            return
         start += len(vulns)
 
 
@@ -132,7 +134,7 @@ def build(path, pages):
     count = 0
     for vulns in pages:
         for item in vulns:
-            res = cve_row(item.get("cve", item))
+            res = cve_row(item["cve"])
             if res is None:
                 continue
             row, prods = res

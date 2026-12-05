@@ -70,7 +70,7 @@ def test_build_rows(db):
     score, sev, descr, blob = con.execute(
         "SELECT score, severity, descr, configs FROM cve WHERE id='CVE-2021-23017'").fetchone()
     assert (score, sev) == (7.7, "HIGH")
-    assert len(descr) == 160 and descr.startswith("A security issue in nginx resolver")
+    assert len(descr) == b.DESCR_MAX and descr.startswith("A security issue in nginx resolver")
     configs = json.loads(zlib.decompress(blob))
     assert configs[0]["nodes"][0]["cpeMatch"][0] == {
         "criteria": "cpe:2.3:a:f5:nginx:*:*:*:*:open_source:*:*:*", "vulnerable": True,
@@ -114,7 +114,7 @@ def test_build_is_atomic_and_ignores_duplicates(tmp_path):
     con.close()
 
 
-def fake_api(monkeypatch, total, per_page, fail_first=None):
+def fake_api(monkeypatch, total, per_page, fail_first=None, served=None):
     """Simule l'API NVD : renvoie per_page CVE à partir de startIndex."""
     calls = []
 
@@ -125,7 +125,7 @@ def fake_api(monkeypatch, total, per_page, fail_first=None):
             code = fail_first[len(calls) - 1]
             raise urllib.error.HTTPError(req.full_url, code, "err", {}, None)
         start = int(q["startIndex"][0])
-        vulns = [{"cve": {"id": f"CVE-2000-{i:04d}"}} for i in range(start, min(start + per_page, total))]
+        vulns = [{"cve": {"id": f"CVE-2000-{i:04d}"}} for i in range(start, min(start + per_page, total if served is None else served))]
         return FakeResp(json.dumps({"totalResults": total, "vulnerabilities": vulns}).encode())
 
     monkeypatch.setattr(b.urllib.request, "urlopen", urlopen)
@@ -169,3 +169,15 @@ def test_gives_up_after_max_attempts(monkeypatch):
     with pytest.raises(urllib.error.HTTPError):
         list(b.iter_pages(sleep=lambda s: None))
     assert len(calls) == b.MAX_ATTEMPTS
+
+
+def test_empty_page_before_total_fails(monkeypatch):
+    fake_api(monkeypatch, total=5, per_page=2, served=2)  # l'API s'arrête à 2 sur 5
+    with pytest.raises(RuntimeError, match="page vide"):
+        list(b.iter_pages(sleep=lambda s: None))
+
+
+def test_zero_total_fails(monkeypatch):
+    fake_api(monkeypatch, total=0, per_page=2)
+    with pytest.raises(RuntimeError):
+        list(b.iter_pages(sleep=lambda s: None))
