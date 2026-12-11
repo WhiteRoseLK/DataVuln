@@ -50,10 +50,10 @@ def get_json(url, api_key=None, sleep=time.sleep):
             if e.code not in RETRY_STATUS or attempt == MAX_ATTEMPTS:
                 raise
             err = f"HTTP {e.code}"
-        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError) as e:
+        except (urllib.error.URLError, http.client.IncompleteRead, TimeoutError, ConnectionError) as e:
             if attempt == MAX_ATTEMPTS:
                 raise
-            err = str(e)
+            err = repr(e)[:200]  # texte venant du réseau : échappé et tronqué dans les logs
         wait = 30 * attempt
         print(f"  {err}, nouvelle tentative dans {wait} s ({attempt}/{MAX_ATTEMPTS - 1})", file=sys.stderr)
         sleep(wait)
