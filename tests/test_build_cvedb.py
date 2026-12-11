@@ -1,3 +1,4 @@
+import http.client
 import io
 import json
 import sqlite3
@@ -181,3 +182,52 @@ def test_zero_total_fails(monkeypatch):
     fake_api(monkeypatch, total=0, per_page=2)
     with pytest.raises(RuntimeError):
         list(b.iter_pages(sleep=lambda s: None))
+
+
+def test_retry_on_incomplete_read(monkeypatch):
+    """NVD coupe parfois la connexion au milieu d'une réponse."""
+    calls = []
+
+    class CutResp(FakeResp):
+        def read(self, *a):
+            raise http.client.IncompleteRead(b'{"totalRes', 100)
+
+    def urlopen(req, timeout=None):
+        calls.append(req.full_url)
+        if len(calls) == 1:
+            return CutResp()
+        return FakeResp(json.dumps({"totalResults": 1, "vulnerabilities": [{"cve": {"id": "CVE-2000-0001"}}]}).encode())
+
+    monkeypatch.setattr(b.urllib.request, "urlopen", urlopen)
+    sleeps = []
+    pages = list(b.iter_pages(sleep=sleeps.append))
+    assert len(pages) == 1 and len(calls) == 2
+    assert sleeps == [30]
+
+
+def test_no_retry_on_other_http_exception(monkeypatch):
+    calls = []
+
+    def urlopen(req, timeout=None):
+        calls.append(1)
+        raise http.client.LineTooLong("header line")
+
+    monkeypatch.setattr(b.urllib.request, "urlopen", urlopen)
+    with pytest.raises(http.client.LineTooLong):
+        b.get_json("https://example.invalid", sleep=lambda s: None)
+    assert len(calls) == 1
+
+
+def test_retry_log_is_escaped_and_truncated(monkeypatch, capsys):
+    calls = []
+
+    def urlopen(req, timeout=None):
+        calls.append(1)
+        if len(calls) == 1:
+            raise urllib.error.URLError("x\n::error::injecté" + "y" * 500)
+        return FakeResp(b"{}")
+
+    monkeypatch.setattr(b.urllib.request, "urlopen", urlopen)
+    assert b.get_json("https://example.invalid", sleep=lambda s: None) == {}
+    err = capsys.readouterr().err
+    assert "\n::error::" not in err and len(err.splitlines()[0]) < 300

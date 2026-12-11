@@ -6,6 +6,7 @@ Usage : python build_cvedb.py [-o cve.db] [--max-pages N]
 """
 
 import argparse
+import http.client
 import json
 import os
 import sqlite3
@@ -37,7 +38,7 @@ CREATE INDEX exploits_cve_id ON exploits(cve_id);
 
 
 def get_json(url, api_key=None, sleep=time.sleep):
-    """GET JSON avec nouvelles tentatives (403/429/5xx, erreurs réseau)."""
+    """GET JSON avec nouvelles tentatives (403/429/5xx, erreurs réseau, réponse coupée)."""
     headers = {"User-Agent": "DataVuln-build"}
     if api_key:
         headers["apiKey"] = api_key
@@ -49,10 +50,10 @@ def get_json(url, api_key=None, sleep=time.sleep):
             if e.code not in RETRY_STATUS or attempt == MAX_ATTEMPTS:
                 raise
             err = f"HTTP {e.code}"
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        except (urllib.error.URLError, http.client.IncompleteRead, TimeoutError, ConnectionError) as e:
             if attempt == MAX_ATTEMPTS:
                 raise
-            err = str(e)
+            err = repr(e)[:200]  # texte venant du réseau : échappé et tronqué dans les logs
         wait = 30 * attempt
         print(f"  {err}, nouvelle tentative dans {wait} s ({attempt}/{MAX_ATTEMPTS - 1})", file=sys.stderr)
         sleep(wait)
